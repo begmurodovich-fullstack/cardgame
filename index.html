@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>107 Card Game Score Tracker</title>
+  <style>
+    :root {
+      --bg: #111827;
+      --surface: #1f2937;
+      --surface-2: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #22c55e;
+      --border: rgba(255, 255, 255, 0.12);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #0b1221, #070b14 65%);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      letter-spacing: 0.03em;
+    }
+
+    header p {
+      margin: 0.4rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin: 1.25rem 0 1.25rem;
+      align-items: center;
+    }
+
+    .toolbar button,
+    .toolbar select {
+      height: 44px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      padding: 0 0.9rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .toolbar button:hover {
+      background: rgba(59, 130, 246, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .toolbar button:active {
+      transform: translateY(0);
+    }
+
+    .toolbar button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .toolbar select {
+      appearance: none;
+      background-image: url('data:image/svg+xml,%3Csvg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M7 10l5 5 5-5" stroke="%23fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/%3E%3C/svg%3E');
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px 16px;
+      padding-right: 2.3rem;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .status-row span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .status-pill {
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    thead {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    th,
+    td {
+      padding: 0.85rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.95rem;
+    }
+
+    th {
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    td input[type="text"],
+    td input[type="number"] {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0.45rem 0.55rem;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    td input[type="text"]:focus,
+    td input[type="number"]:focus {
+      outline: none;
+      border-color: rgba(59, 130, 246, 0.75);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+    }
+
+    .status-cell {
+      font-weight: 600;
+    }
+
+    .status-active {
+      color: var(--success);
+    }
+
+    .status-eliminated {
+      color: var(--danger);
+    }
+
+    .status-reset {
+      color: var(--warning);
+    }
+
+    .row-active {
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .row-eliminated {
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .row-reset {
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 0.45rem;
+      justify-content: flex-end;
+    }
+
+    .row-actions button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.35rem 0.5rem;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.18s ease;
+      font-size: 0.85rem;
+    }
+
+    .row-actions button:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .row-actions button:active {
+      transform: translateY(1px);
+    }
+
+    @media (max-width: 700px) {
+      th:nth-child(3),
+      td:nth-child(3) {
+        display: none;
+      }
+
+      th:nth-child(4),
+      td:nth-child(4) {
+        display: none;
+      }
+
+      .toolbar {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+
+      .status-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.91);
+      color: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 18px 32px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 10;
+      font-size: 0.9rem;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>107 Card Game Score Tracker</h1>
+      <p>Track rounds, totals, eliminations, and resets as players reach 107 points.</p>
+    </header>
+
+    <div class="toolbar">
+      <button id="addPlayerBtn" type="button">＋ Add Player</button>
+      <button id="startRoundBtn" type="button" disabled>▶ Start Round</button>
+      <button id="resetBtn" type="button" disabled>⟲ Reset Scores</button>
+      <select id="modeSelect" aria-label="Game mode">
+        <option value="eliminate">Eliminate at 107</option>
+        <option value="reset">Reset to 0 at 107</option>
+      </select>
+    </div>
+
+    <div class="status-row">
+      <span><strong>Round:</strong> <span id="roundNumber">0</span></span>
+      <span><strong>Active:</strong> <span id="activeCount">0</span></span>
+      <span><strong>Remaining:</strong> <span id="remainingCount">0</span></span>
+    </div>
+
+    <div class="table-wrap">
+      <table aria-label="Score tracker">
+        <thead>
+          <tr>
+            <th scope="col">Player Name</th>
+            <th scope="col">Round Score</th>
+            <th scope="col">Total Score</th>
+            <th scope="col">Status</th>
+            <th scope="col" aria-label="Actions"></th>
+          </tr>
+        </thead>
+        <tbody id="playerTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * Data model for each player.
+     * @typedef {{ id: string; name: string; total: number; status: 'active'|'eliminated'|'reset'; }} Player
+     */
+
+    const state = {
+      players: /** @type {Player[]} */ ([]),
+      round: 0,
+    };
+
+    const elements = {
+      addPlayerBtn: document.getElementById('addPlayerBtn'),
+      startRoundBtn: document.getElementById('startRoundBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      modeSelect: /** @type {HTMLSelectElement} */ (document.getElementById('modeSelect')),
+      roundNumber: document.getElementById('roundNumber'),
+      activeCount: document.getElementById('activeCount'),
+      remainingCount: document.getElementById('remainingCount'),
+      playerTableBody: document.getElementById('playerTableBody'),
+      toast: document.getElementById('toast'),
+    };
+
+    const STORAGE_KEY = 'game107-score-tracker';
+
+    function generateId() {
+      return Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    function showToast(message) {
+      elements.toast.textContent = message;
+      elements.toast.classList.add('show');
+      clearTimeout(elements.toast.hideTimeout);
+      elements.toast.hideTimeout = setTimeout(() => {
+        elements.toast.classList.remove('show');
+      }, 2800);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Unable to save state', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (!data) return;
+        const parsed = JSON.parse(data);
+        if (!parsed || !Array.isArray(parsed.players)) return;
+        state.players = parsed.players.map((p) => ({
+          id: p.id || generateId(),
+          name: typeof p.name === 'string' ? p.name : '',
+          total: Number.isFinite(p.total) ? p.total : 0,
+          status: ['active', 'eliminated', 'reset'].includes(p.status) ? p.status : 'active',
+        }));
+        state.round = Number.isFinite(parsed.round) ? parsed.round : 0;
+      } catch (error) {
+        console.warn('Failed to load state', error);
+      }
+    }
+
+    function getStatus(player) {
+      if (player.status === 'eliminated') return { label: 'Eliminated', className: 'status-eliminated', color: 'red' };
+      if (player.status === 'reset') return { label: 'Reset', className: 'status-reset', color: 'yellow' };
+      return { label: 'Active', className: 'status-active', color: 'green' };
+    }
+
+    function computeSummary() {
+      elements.roundNumber.textContent = String(state.round);
+      const active = state.players.filter((p) => p.status === 'active');
+      const eliminated = state.players.filter((p) => p.status === 'eliminated');
+      const reset = state.players.filter((p) => p.status === 'reset');
+      elements.activeCount.textContent = String(active.length);
+      elements.remainingCount.textContent = String(state.players.length - eliminated.length);
+
+      const canStart = active.length > 0 && state.players.length > 0;
+      elements.startRoundBtn.disabled = !canStart;
+      elements.resetBtn.disabled = state.players.length === 0;
+    }
+
+    function renderTable() {
+      elements.playerTableBody.innerHTML = '';
+
+state.players.forEach((player) => {
+    const tr = document.createElement('tr');
+    tr.dataset.playerId = player.id;
+    tr.classList.add(`row-${player.status}`);
+
+    const nameCell = document.createElement('td'); // qo‘shildi
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.value = player.name;
+    nameInput.placeholder = 'Enter name';
+    nameInput.autocomplete = 'off';
+    nameInput.addEventListener('input', () => {
+      player.name = nameInput.value.trim();
+      saveState();
+    });
+    nameCell.appendChild(nameInput);
+
+    const roundScoreCell = document.createElement('td');
+    const roundScoreInput = document.createElement('input');
+    roundScoreInput.type = 'number';
+    roundScoreInput.min = '0';
+    roundScoreInput.value = '0';
+    roundScoreInput.step = '1';
+    roundScoreInput.inputMode = 'numeric';
+    roundScoreInput.addEventListener('focus', () => {
+      roundScoreInput.select();
+    });
+    roundScoreCell.appendChild(roundScoreInput);
+
+    const totalCell = document.createElement('td');
+    totalCell.textContent = String(player.total);
+
+    const statusCell = document.createElement('td');
+    const statusInfo = getStatus(player);
+    statusCell.textContent = statusInfo.label;
+    statusCell.className = `status-cell ${statusInfo.className}`;
+
+    const actionsCell = document.createElement('td');
+    actionsCell.className = 'row-actions';
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.title = 'Remove player';
+    clearBtn.textContent = '✕';
+    clearBtn.addEventListener('click', () => {
+      removePlayer(player.id);
+    });
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.title = 'Toggle active/eliminated';
+    toggleBtn.textContent = player.status === 'eliminated' ? '↺' : '⚑';
+    toggleBtn.addEventListener('click', () => {
+      togglePlayerStatus(player.id);
+    });
+
+    actionsCell.appendChild(toggleBtn);
+    actionsCell.appendChild(clearBtn);
+
+    tr.appendChild(nameCell);
+    tr.appendChild(roundScoreCell);
+    tr.appendChild(totalCell);
+    tr.appendChild(statusCell);
+    tr.appendChild(actionsCell);
+
+    elements.playerTableBody.appendChild(tr);
+});
+
+      computeSummary();
+    }
+
+    function addPlayer(name = '') {
+      const newPlayer = {
+        id: generateId(),
+        name: name.trim(),
+        total: 0,
+        status: 'active',
+      };
+      state.players.push(newPlayer);
+      saveState();
+      renderTable();
+      showToast('Player added.');
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter((p) => p.id !== id);
+      saveState();
+      renderTable();
+      showToast('Player removed.');
+    }
+
+    function togglePlayerStatus(id) {
+      const player = state.players.find((p) => p.id === id);
+      if (!player) return;
+      if (player.status === 'active') {
+        player.status = 'eliminated';
+        showToast(`${player.name || 'Player'} eliminated.`);
+      } else {
+        player.status = 'active';
+        showToast(`${player.name || 'Player'} is active again.`);
+      }
+      saveState();
+      renderTable();
+    }
+
+    function applyRound() {
+      const mode = elements.modeSelect.value;
+      const activePlayers = state.players.filter((p) => p.status === 'active');
+      if (activePlayers.length === 0) {
+        showToast('No active players to score.');
+        return;
+      }
+
+      const rows = Array.from(elements.playerTableBody.querySelectorAll('tr'));
+      const newTotals = [];
+
+      rows.forEach((row) => {
+        const id = row.dataset.playerId;
+        const player = state.players.find((p) => p.id === id);
+        if (!player) return;
+
+        const scoreInput = /** @type {HTMLInputElement} */ (row.querySelector('input[type="number"]'));
+        const rawScore = Number(scoreInput?.value ?? 0);
+        const score = Number.isFinite(rawScore) ? Math.max(0, rawScore) : 0;
+
+        if (player.status !== 'active') {
+          if (scoreInput) scoreInput.value = '0';
+          newTotals.push({ player, score: 0 });
+          return;
+        }
+
+        const nextTotal = player.total + score;
+
+        if (nextTotal >= 107) {
+          if (mode === 'reset') {
+            player.total = 0;
+            player.status = 'reset';
+            newTotals.push({ player, score });
+            showToast(`${player.name || 'Player'} reached 107 and resets to 0.`);
+          } else {
+            player.total = nextTotal;
+            player.status = 'eliminated';
+            newTotals.push({ player, score });
+            showToast(`${player.name || 'Player'} eliminated at ${player.total} points.`);
+          }
+        } else {
+          player.total = nextTotal;
+          newTotals.push({ player, score });
+        }
+
+        if (scoreInput) {
+          scoreInput.value = '0';
+        }
+      });
+
+      state.round += 1;
+      saveState();
+      renderTable();
+
+      const remaining = state.players.filter((p) => p.status !== 'eliminated');
+      if (remaining.length === 1 && state.players.length > 1) {
+        const winner = remaining[0];
+        showToast(`Game over! ${winner.name || 'Player'} wins.`);
+      }
+    }
+
+    function resetAllScores() {
+      state.players.forEach((player) => {
+        player.total = 0;
+        player.status = 'active';
+      });
+      state.round = 0;
+      saveState();
+      renderTable();
+      showToast('Scores reset. Ready for a fresh game.');
+    }
+
+    elements.addPlayerBtn.addEventListener('click', () => {
+      addPlayer('');
+    });
+
+    elements.startRoundBtn.addEventListener('click', () => {
+      applyRound();
+    });
+
+    elements.resetBtn.addEventListener('click', () => {
+      resetAllScores();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      saveState();
+    });
+
+    loadState();
+    renderTable();
+  </script>
+</body>
+</html>
